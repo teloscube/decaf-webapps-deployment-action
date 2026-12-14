@@ -24,6 +24,7 @@ Set the following secrets in your repository or organization settings:
 - `sentry_project`: The Sentry project to use for sourcemap uploading.
 - `sentry_token`: The Sentry token to use for sourcemap uploading.
 - `build_folder`: The folder to deploy. Default is `build`.
+- `build_script`: The `package.json` script to run for the build, with `PUBLIC_URL` set to the deployment path. Default is `build`.
 
 ## Deployment Type Arguments
 
@@ -81,6 +82,7 @@ jobs:
           sentry_project: demo-app
           sentry_token: ${{ secrets.SENTRY_AUTH_TOKEN }}
           build_folder: "build"
+          build_script: "build"
 ```
 
 ## Outputs

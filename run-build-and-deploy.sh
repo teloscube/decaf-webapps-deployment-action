@@ -35,5 +35,8 @@ fi
 if [ -n "$INPUT_BUILD_FOLDER" ]; then
     _args=("${_args[@]}" "--build-folder" "${INPUT_BUILD_FOLDER}")
 fi
+if [ -n "$INPUT_BUILD_SCRIPT" ]; then
+    _args=("${_args[@]}" "--build-script" "${INPUT_BUILD_SCRIPT}")
+fi
 
 exec "${GITHUB_ACTION_PATH}/build-and-deploy.py" "${_args[@]}"
