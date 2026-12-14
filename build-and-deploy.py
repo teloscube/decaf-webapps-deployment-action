@@ -50,6 +50,7 @@ parser.add_argument("--sentry-project", required=False)
 parser.add_argument("--sentry-token", required=False)
 
 parser.add_argument('--build-folder', required=False, default="build")
+parser.add_argument('--build-script', required=False, default="build")
 
 args = parser.parse_args()
 
@@ -64,6 +65,7 @@ SENTRY_PROJECT = args.sentry_project
 segments = args.segment  # ['production', 'staging', 'v0.0.1']
 app_name = args.app_name  # 'some-report-app'
 build_folder = args.build_folder # default is 'build'
+build_script = args.build_script # default is 'build'
 
 def get_version_from_package_json():
     with open("package.json", "r") as f:
@@ -99,7 +101,7 @@ for segment in segments:
 
     ## Start building:
     subprocess.run(
-        [packager, "run", "build"], env={**os.environ, "PUBLIC_URL": url_path}, check=True
+        [packager, "run", build_script], env={**os.environ, "PUBLIC_URL": url_path}, check=True
     )
 
     subprocess.run(["mkdir", "-p", out_path], check=True)
