@@ -231,9 +231,12 @@ class WithTheSetting(DeployTest):
         self.deploy_ok("assets/a.js", keep="30")
         self.deploy_ok("assets/b.js", keep="30")
         self.pass_days(20)
-        self.deploy_ok("assets/a.js", keep="30", AGE_DAYS="400")
-        self.assertIn("a.js", self.files(self.app / "assets"))
-        self.pass_days(40)
+        self.deploy_ok("assets/a.js", keep="30")
+        self.assert_assets("a.js", "b.js")
+        self.pass_days(20)
+        self.deploy_ok("assets/a.js", keep="30")
+        self.assert_assets("a.js", "b.js")
+        self.pass_days(20)
         self.deploy_ok("assets/c.js", keep="30")
         self.assert_assets("a.js", "c.js")
 
@@ -287,6 +290,26 @@ class WithTheSetting(DeployTest):
         self.deploy_ok("index.html", "assets/a.js", keep="1", AGE_DAYS="400")
         self.assertEqual(self.files(outside), {"precious.js"})
         self.assertEqual((outside / "precious.js").stat().st_mtime, 0)
+
+    def test_an_old_link_expires_and_its_target_stays(self):
+        outside = self.root / "precious.js"
+        outside.write_text("not ours")
+        self.deploy_ok("assets/a.js", keep="30")
+        (self.app / "assets/link.js").symlink_to(outside)
+        self.pass_days(32)
+        self.deploy_ok("assets/a.js", keep="30")
+        self.assertFalse((self.app / "assets/link.js").is_symlink())
+        self.assertEqual(outside.read_text(), "not ours")
+
+    def test_rejects_a_build_with_the_names_of_its_own_list(self):
+        self.deploy_ok("index.html", "assets/a.js", keep="30")
+        for name in (".in-use", ".in-use.new"):
+            with self.subTest(name=name):
+                result = self.deploy("index.html", f"assets/{name}", keep="30")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Rename it in the build", result.stderr)
+                self.assertEqual(self.calls("ssh"), [])
+                self.assert_assets("a.js")
 
     def test_each_segment_has_its_own_assets(self):
         both = {"INPUT_PREVIEW": "true", "INPUT_VERSION": "v1.2.3"}

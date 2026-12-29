@@ -93,6 +93,12 @@ def get_packager():
     else:
         return "npm"
 
+def check_reserved_names(out_path):
+    """Stop when the build has files with the names of the action's own list: one of the two would be lost."""
+    for name in (".in-use", ".in-use.new"):
+        if os.path.lexists(f"{out_path}/assets/{name}"):
+            raise Exception(f"assets/{name} is the name of a file that keep_assets_days needs. Rename it in the build.")
+
 def run_in_remote_assets(remote_path, script, stdin=b""):
     """Run a shell script inside the remote assets folder. Does nothing if the folder is not there."""
     assets_path = shlex.quote(f"{remote_path}/assets")
@@ -120,7 +126,7 @@ def mark_live_assets(remote_path):
 if [ -f .in-use ]; then
     xargs -0 -r touch -ch < .in-use
 else
-    find . -type f -exec touch -ch {} +
+    find . ! -type d -exec touch -ch {} +
 fi
 rm -f .in-use
 """,
@@ -129,7 +135,7 @@ rm -f .in-use
 def prune_old_assets(remote_path, out_path, days):
     """Record the assets of the new release and delete the ones out of use for more than the given days."""
     assets = Path(out_path, "assets")
-    names = [os.fsencode(f"./{path.relative_to(assets)}") for path in assets.rglob("*") if path.is_file()]
+    names = [os.fsencode(f"./{path.relative_to(assets)}") for path in assets.rglob("*") if path.is_symlink() or not path.is_dir()]
     in_use = b"".join(name + b"\0" for name in names)
     # The size check stops a list cut short by a lost connection from exposing current files to the prune.
     run_in_remote_assets(
@@ -138,7 +144,7 @@ def prune_old_assets(remote_path, out_path, days):
 cat > .in-use.new
 [ "$(wc -c < .in-use.new)" -eq {len(in_use)} ]
 xargs -0 -r touch -ch < .in-use.new
-find . -type f -mtime +{days} -delete
+find . ! -type d -mtime +{days} -delete
 mv -f .in-use.new .in-use
 """,
         stdin=in_use,
@@ -199,6 +205,7 @@ for segment in segments:
     remote_path = f"/data/websites/{DEPLOY_HOST}/htdocs{url_path}"
     keep_assets_args = []
     if keep_assets_days:
+        check_reserved_names(out_path)
         mark_live_assets(remote_path)
         keep_assets_args = ["--filter=P /assets/***"]
 
