@@ -25,6 +25,27 @@ Set the following secrets in your repository or organization settings:
 - `sentry_token`: The Sentry token to use for sourcemap uploading.
 - `build_folder`: The folder to deploy. Default is `build`.
 - `build_script`: The `package.json` script to run for the build, with `PUBLIC_URL` set to the deployment path. Default is `build`.
+- `keep_assets_days`: Keep files of older releases under `assets/` for this many days. Default is empty: every deploy deletes them. See below.
+
+## Keeping Old Assets
+
+By default, a deploy deletes every remote file that the new build does not have. This breaks open tabs of an app that loads its pages on demand: the tab still runs the old release and asks for old files, such as `assets/page-3f2a1b.js`, that are gone.
+
+Set `keep_assets_days` to keep them for a while:
+
+```yml
+keep_assets_days: 30
+```
+
+- The value must be a positive whole number of at most 4 digits. Anything else fails before the build.
+- The days count from the deploy that replaced a file, not from the day it was built. A release that was live for 90 days is still kept for 30 days after the next deploy.
+- Old files are deleted by the first deploy after that time, so nothing is deleted between deploys. Only full days count: with `30`, a file goes once it has been out of use for 31 full days.
+- Files outside `assets/` are deleted as before, and files of the current build are never deleted. If the app has no `assets/` folder, the setting does nothing.
+- Use it only if the file names under `assets/` carry a content hash, as Vite does. Otherwise a new release overwrites the old file.
+- Removing the setting deletes the old files on the next deploy.
+- The action keeps a list of the current files in `assets/.in-use`. If it is missing, for example after a failed deploy, the next deploy treats every file in `assets/` as just replaced.
+- The remote server needs the GNU versions of `find`, `touch` and `xargs`, as on any common Linux server.
+- Do not let two deploys of the same app and segment run at the same time: give the job a `concurrency` group. Otherwise the list can end up naming the wrong release.
 
 ## Deployment Type Arguments
 
@@ -83,6 +104,7 @@ jobs:
           sentry_token: ${{ secrets.SENTRY_AUTH_TOKEN }}
           build_folder: "build"
           build_script: "build"
+          keep_assets_days: 30
 ```
 
 ## Outputs

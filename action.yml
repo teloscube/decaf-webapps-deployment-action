@@ -54,6 +54,9 @@ inputs:
     description: "The package.json script to run for the build"
     required: false
     default: "build"
+  keep_assets_days:
+    description: "Keep files of older releases under assets/ for this many days after they were replaced. Default is empty: they are deleted on deploy"
+    required: false
 runs:
   using: "composite"
   steps:
@@ -85,6 +88,7 @@ runs:
         INPUT_SENTRY_TOKEN: ${{ inputs.sentry_token }}
         INPUT_BUILD_FOLDER: ${{ inputs.build_folder }}
         INPUT_BUILD_SCRIPT: ${{ inputs.build_script }}
+        INPUT_KEEP_ASSETS_DAYS: ${{ inputs.keep_assets_days }}
 
     - name: "Comment on PR"
       uses: actions/github-script@v6
