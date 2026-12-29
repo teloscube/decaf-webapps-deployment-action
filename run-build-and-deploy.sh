@@ -38,5 +38,8 @@ fi
 if [ -n "$INPUT_BUILD_SCRIPT" ]; then
     _args=("${_args[@]}" "--build-script" "${INPUT_BUILD_SCRIPT}")
 fi
+if [ -n "$INPUT_KEEP_ASSETS_DAYS" ]; then
+    _args=("${_args[@]}" "--keep-assets-days=${INPUT_KEEP_ASSETS_DAYS}")
+fi
 
 exec "${GITHUB_ACTION_PATH}/build-and-deploy.py" "${_args[@]}"
