@@ -123,12 +123,12 @@ def mark_live_assets(remote_path):
     run_in_remote_assets(
         remote_path,
         """
-if [ -f .in-use ]; then
+if [ -f .in-use ] && [ ! -L .in-use ]; then
     xargs -0 -r touch -ch < .in-use
 else
     find . ! -type d -exec touch -ch {} +
 fi
-rm -f .in-use
+rm -f .in-use .in-use.new
 """,
     )
 

@@ -236,9 +236,18 @@ class WithTheSetting(DeployTest):
         self.pass_days(20)
         self.deploy_ok("assets/a.js", keep="30")
         self.assert_assets("a.js", "b.js")
-        self.pass_days(20)
+        self.pass_days(32)
         self.deploy_ok("assets/c.js", keep="30")
         self.assert_assets("a.js", "c.js")
+
+    def test_never_writes_its_list_through_a_link(self):
+        self.deploy_ok("index.html", "assets/a.js", keep="30")
+        for name in (".in-use", ".in-use.new"):
+            (self.app / "assets" / name).unlink(missing_ok=True)
+            (self.app / "assets" / name).symlink_to("../index.html")
+        self.deploy_ok("index.html", "assets/b.js", keep="30")
+        self.assertEqual((self.app / "index.html").read_text(), "content of index.html")
+        self.assert_assets("a.js", "b.js")
 
     def test_switching_off_cleans_up_and_switching_on_again_starts_over(self):
         self.deploy_ok("assets/a.js", keep="30")
